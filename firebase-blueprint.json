@@ -1,0 +1,183 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and overall progress",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "focusSubjects": { "type": "array", "items": { "type": "string" } },
+        "totalQuizzesTaken": { "type": "integer" },
+        "averageScore": { "type": "number" }
+      },
+      "required": ["uid", "email"]
+    },
+    "SubjectProgress": {
+      "title": "Subject Progress",
+      "description": "Progress tracking for a specific subject",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "score": { "type": "number" },
+        "status": { "type": "string", "enum": ["focus", "improving", "mastered"] },
+        "lastAnalyzed": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "Saved study material or notes",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "type": { "type": "string", "enum": ["note", "summary", "link"] }
+      }
+    },
+    "Flashcard": {
+      "title": "Flashcard",
+      "description": "Study flashcard",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "front": { "type": "string" },
+        "back": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "QuizResult": {
+      "title": "Quiz Result",
+      "description": "Result of a practice quiz",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "score": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      }
+    },
+    "VaultItem": {
+      "title": "Vault Item",
+      "description": "A study resource in the digital vault",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "type": { "type": "string", "enum": ["file", "link", "pdf"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "summary": { "type": "string" },
+        "points": { "type": "string" },
+        "flashcards": { "type": "array" },
+        "quiz": { "type": "array" },
+        "averageScore": { "type": "number" }
+      },
+      "required": ["userId", "title", "content", "type", "createdAt"]
+    },
+    "StudySession": {
+      "title": "Study Session",
+      "description": "Historical log of study sessions for time tracking",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "endTime": { "type": "string", "format": "date-time" },
+        "durationSeconds": { "type": "number" },
+        "date": { "type": "string", "format": "date" }
+      },
+      "required": ["userId", "startTime", "endTime", "durationSeconds", "date"]
+    },
+    "StudyPlan": {
+      "title": "Study Plan",
+      "description": "AI generated study plan for exams",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subjects": { "type": "string" },
+        "examDate": { "type": "string" },
+        "weakTopics": { "type": "string" },
+        "availableHours": { "type": "number" },
+        "planData": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subjects", "examDate", "availableHours", "planData", "createdAt"]
+    },
+    "StudyRoom": {
+      "title": "Study Room",
+      "description": "Collaborative study space for multiple users",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "roomCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "createdBy", "roomCode", "createdAt"]
+    },
+    "RoomMessage": {
+      "title": "Room Message",
+      "description": "Message in a study room chat",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "text": { "type": "string" },
+        "type": { "type": "string", "enum": ["text", "ai_request", "ai_response", "quiz_share"] },
+        "data": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "text", "type", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "users/{userId}/subjectProgress/{subjectId}": {
+      "schema": "SubjectProgress",
+      "description": "Progress for subjects"
+    },
+    "users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": "Bookmark",
+      "description": "User bookmarks"
+    },
+    "users/{userId}/flashcards/{flashcardId}": {
+      "schema": "Flashcard",
+      "description": "User flashcards"
+    },
+    "users/{userId}/quizResults/{resultId}": {
+      "schema": "QuizResult",
+      "description": "Quiz attempt history"
+    },
+    "users/{userId}/vault/{itemId}": {
+      "schema": "VaultItem",
+      "description": "User's digital vault for study materials"
+    },
+    "users/{userId}/studySessions/{sessionId}": {
+      "schema": "StudySession",
+      "description": "Study session logs for the timer feature"
+    },
+    "users/{userId}/studyPlans/{planId}": {
+      "schema": "StudyPlan",
+      "description": "AI generated study schedules"
+    },
+    "rooms/{roomId}": {
+      "schema": "StudyRoom",
+      "description": "Global study rooms"
+    },
+    "rooms/{roomId}/messages/{messageId}": {
+      "schema": "RoomMessage",
+      "description": "Chat messages in a study room"
+    }
+  }
+}

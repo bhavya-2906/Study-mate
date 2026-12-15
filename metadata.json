@@ -1,0 +1,14 @@
+{
+  "name": "Study Mate",
+  "description": "Study Mate is an advanced AI learning environment that synthesizes knowledge, generates interactive training modules, and provides real-time tutoring.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "AI-powered progress analysis",
+    "Adaptive learning paths",
+    "Interactive AI subject tutor",
+    "Automated study material generation"
+  ]
+}

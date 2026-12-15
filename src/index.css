@@ -1,0 +1,49 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-brand-bg: #050508;
+  --color-brand-card: rgba(20, 21, 28, 0.7);
+  --color-brand-surface: #0f1016;
+  --color-brand-border: rgba(255, 255, 255, 0.06);
+  --color-brand-accent: #818cf8;
+  --color-brand-accent-glow: rgba(129, 140, 248, 0.15);
+}
+
+@layer base {
+  body {
+    @apply bg-brand-bg text-neutral-400 font-sans antialiased selection:bg-brand-accent/30 selection:text-white;
+    background-image: 
+      radial-gradient(circle at 50% -20%, rgba(129, 140, 248, 0.08), transparent),
+      radial-gradient(circle at 0% 0%, rgba(129, 140, 248, 0.02), transparent);
+    background-attachment: fixed;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display text-white tracking-tight;
+  }
+}
+
+.glass-panel {
+  @apply bg-brand-card backdrop-blur-2xl border border-brand-border shadow-2xl;
+}
+
+.markdown-body {
+  @apply prose prose-invert prose-p:text-neutral-400 prose-headings:font-display prose-headings:tracking-tight max-w-none;
+  @apply prose-strong:text-brand-accent prose-code:text-brand-accent prose-pre:bg-neutral-900/50;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-white/10 rounded-full hover:bg-white/20 transition-colors;
+}
+

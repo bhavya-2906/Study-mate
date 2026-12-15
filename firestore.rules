@@ -1,0 +1,171 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- Helper Functions for Validation ---
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email'])
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() <= 256;
+    }
+
+    function isValidSubjectProgress(data) {
+      return data.userId == request.auth.uid
+        && data.subjectName is string && data.subjectName.size() <= 100
+        && data.score is number
+        && data.status in ['focus', 'improving', 'mastered'];
+    }
+
+    function isValidBookmark(data) {
+      return data.userId == request.auth.uid
+        && data.title is string && data.title.size() <= 500
+        && data.content is string && data.content.size() <= 50000;
+    }
+
+    function isValidFlashcard(data) {
+      return data.userId == request.auth.uid
+        && data.front is string && data.front.size() <= 1000
+        && data.back is string && data.back.size() <= 1000;
+    }
+
+    function isValidQuizResult(data) {
+      return data.userId == request.auth.uid
+        && data.subject is string && data.subject.size() <= 100
+        && data.score is int
+        && data.totalQuestions is int;
+    }
+
+    function isValidVaultItem(data) {
+      return data.userId == request.auth.uid
+        && data.title is string && data.title.size() <= 1000
+        && data.content is string && data.content.size() <= 2000000
+        && data.type in ['file', 'link', 'pdf']
+        && data.createdAt is string;
+    }
+
+    function isValidStudySession(data) {
+      return data.userId == request.auth.uid
+        && data.startTime is string
+        && data.endTime is string
+        && data.durationSeconds is number
+        && data.date is string;
+    }
+
+    function isValidStudyPlan(data) {
+      return data.userId == request.auth.uid
+        && data.subjects is string
+        && data.examDate is string
+        && data.availableHours is number
+        && data.createdAt is string;
+    }
+
+    function isValidStudyRoom(data) {
+      return isSignedIn()
+        && data.name is string && data.name.size() <= 100
+        && data.createdBy == request.auth.uid
+        && data.roomCode is string && data.roomCode.size() <= 20
+        && data.createdAt is string;
+    }
+
+    function isValidRoomMessage(data) {
+      return isSignedIn()
+        && data.userId == request.auth.uid
+        && data.userName is string
+        && data.text is string && data.text.size() <= 5000
+        && data.type in ['text', 'ai_request', 'ai_response', 'quiz_share']
+        && data.createdAt is string;
+    }
+
+    // --- Collection Matches ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'focusSubjects', 'totalQuizzesTaken', 'averageScore']);
+      
+      match /subjectProgress/{subjectId} {
+        allow list, get: if isOwner(userId);
+        allow create, update: if isOwner(userId);
+        allow delete: if isOwner(userId);
+      }
+
+      match /bookmarks/{bookmarkId} {
+        allow list, get: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidBookmark(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      match /flashcards/{flashcardId} {
+        allow list, get: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidFlashcard(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      match /quizResults/{resultId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidQuizResult(request.resource.data);
+      }
+
+      match /vault/{itemId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidVaultItem(request.resource.data)
+          && request.resource.data.keys().hasAll(['userId', 'title', 'content', 'type', 'createdAt'])
+          && request.resource.data.keys().size() == 5;
+        allow update: if isOwner(userId) && (
+          // Action: AI Generation (Full Synthesis)
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['summary', 'points', 'quiz', 'flashcards', 'visualData']))
+          ||
+          // Action: Neural Map Regeneration
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visualData']))
+          ||
+          // Action: Important Points Marking
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['importantPoints']))
+          ||
+          // Action: Update Score
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['averageScore']))
+        );
+        allow delete: if isOwner(userId);
+      }
+
+      match /studySessions/{sessionId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidStudySession(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      match /studyPlans/{planId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidStudyPlan(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    match /rooms/{roomId} {
+      allow list, get: if isSignedIn();
+      allow create: if isSignedIn() && isValidStudyRoom(request.resource.data);
+      
+      match /messages/{messageId} {
+        allow list: if isSignedIn();
+        allow create: if isSignedIn() && isValidRoomMessage(request.resource.data);
+      }
+    }
+  }
+}
